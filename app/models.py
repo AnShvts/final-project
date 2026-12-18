@@ -1,4 +1,5 @@
 from datetime import datetime
+from uuid import UUID
 
 from sqlalchemy import (
     BigInteger,
@@ -11,7 +12,11 @@ from sqlalchemy import (
     func,
     text,
 )
-from sqlalchemy.dialects.postgresql import ExcludeConstraint
+from sqlalchemy.dialects.postgresql import (
+    JSONB,
+    UUID as PGUUID,
+    ExcludeConstraint,
+)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -131,3 +136,21 @@ class Booking(Base):
             postgresql_where=text("status = 'pending'"),
         ),
     )
+
+class IdempotencyRecord(Base):
+    __tablename__ = "idempotency_records"
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id"),
+        primary_key=True,
+    )
+    key: Mapped[UUID] = mapped_column(
+        PGUUID(as_uuid=True),
+        primary_key=True,
+    )
+    fingerprint: Mapped[str] = mapped_column(String(64))
+
+    booking_id: Mapped[int] = mapped_column(
+        ForeignKey("bookings.id")
+    )
+    response: Mapped[dict] = mapped_column(JSONB)
