@@ -5,11 +5,13 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     DateTime,
+    ForeignKey,
     Index,
     String,
     func,
     text,
 )
+from sqlalchemy.dialects.postgresql import ExcludeConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -64,5 +66,68 @@ class Resource(Base):
             "ix_resources_active_id",
             "is_active",
             "id",
+        ),
+    )
+
+class Booking(Base):
+    __tablename__ = "bookings"
+
+    id: Mapped[int] = mapped_column(
+        BigInteger, primary_key=True
+    )
+    resource_id: Mapped[int] = mapped_column(
+        ForeignKey("resources.id")
+    )
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id")
+    )
+    starts_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True)
+    )
+    ends_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True)
+    )
+    status: Mapped[str] = mapped_column(
+        String(16),
+        default="pending",
+        server_default="pending",
+    )
+    comment: Mapped[str | None] = mapped_column(String(500))
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+    )
+    calendar_data_stale: Mapped[bool] = mapped_column(
+        Boolean,
+        default=False,
+        server_default=text("false"),
+    )
+
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('pending','confirmed','cancelled')",
+            name="ck_booking_status",
+        ),
+        CheckConstraint(
+            "ends_at - starts_at BETWEEN "
+            "interval '15 minutes' AND interval '8 hours'",
+            name="ck_booking_duration",
+        ),
+        ExcludeConstraint(
+            (func.int8range(resource_id, resource_id, "[]"), "&&"),
+            (func.tstzrange(starts_at, ends_at, "[)"), "&&"),
+            where=text("status IN ('pending','confirmed')"),
+            using="gist",
+            name="ex_booking_overlap",
+        ),
+        Index("ix_bookings_user_starts", "user_id", "starts_at", "id"),
+        Index("ix_bookings_user_created", "user_id", "created_at", "id"),
+        Index("ix_bookings_user_status", "user_id", "status", "ends_at"),
+        Index("ix_bookings_resource_starts", "resource_id", "starts_at"),
+        Index(
+            "ix_bookings_pending_created",
+            "created_at",
+            postgresql_where=text("status = 'pending'"),
         ),
     )
