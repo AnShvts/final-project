@@ -28,6 +28,9 @@ tags:
   - name: system
     description: Служебные операции
 
+  - name: equipment
+    description: Оборудование переговорок
+
 paths:
 
   /auth/token:
@@ -348,6 +351,135 @@ paths:
               schema:
                 $ref: "#/components/schemas/HealthResponse"
 
+  # Индивидуальное расширение: оборудование переговорок.
+  /resources/{resource_id}/equipment:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
+    get:
+      tags: [equipment]
+      operationId: listEquipment
+      summary: Список оборудования переговорки
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Offset"
+      responses:
+        "200":
+          description: Оборудование найдено
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EquipmentList"
+              example:
+                data:
+                  - id: 1
+                    resource_id: 10
+                    kind: projector
+                    created_at: "2026-09-01T08:00:00Z"
+                pagination: {total: 1, limit: 20, offset: 0, has_more: false}
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+    post:
+      tags: [equipment]
+      operationId: addEquipment
+      summary: Добавить оборудование в переговорку
+      description: |
+        Только администратор. Нельзя добавлять оборудование в неактивную
+        переговорку (409 RESOURCE_INACTIVE) или повторно добавлять
+        тот же тип (409 EQUIPMENT_EXISTS).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateEquipmentRequest"
+            example:
+              kind: projector
+      responses:
+        "201":
+          description: Оборудование добавлено
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Equipment"
+              example:
+                id: 1
+                resource_id: 10
+                kind: projector
+                created_at: "2026-09-01T08:00:00Z"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: Оборудование уже есть или переговорка неактивна
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                duplicate:
+                  value:
+                    error:
+                      code: EQUIPMENT_EXISTS
+                      message: "Такое оборудование уже есть в переговорке"
+                      details: []
+                      request_id: "req_example"
+                inactive:
+                  value:
+                    error:
+                      code: RESOURCE_INACTIVE
+                      message: "Нельзя добавлять оборудование в неактивную переговорку"
+                      details: []
+                      request_id: "req_example"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+
+  /equipment/resources:
+    get:
+      tags: [equipment]
+      operationId: filterResourcesByEquipment
+      summary: Найти переговорки с указанным типом оборудования
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Offset"
+        - name: kind
+          in: query
+          required: true
+          schema:
+            $ref: "#/components/schemas/EquipmentKind"
+          example: projector
+        - name: is_active
+          in: query
+          required: false
+          schema:
+            type: [boolean, "null"]
+            default: null
+      responses:
+        "200":
+          description: Страница переговорок с оборудованием
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResourceList"
+              example:
+                data:
+                  - id: 10
+                    name: Room 10
+                    capacity: 6
+                    is_active: true
+                    created_at: "2026-09-01T08:00:00Z"
+                pagination: {total: 1, limit: 20, offset: 0, has_more: false}
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+
 components:
 
   securitySchemes:
@@ -647,6 +779,48 @@ components:
                 $ref: "#/components/schemas/ErrorDetail"
             request_id:
               type: string
+
+    # Схемы индивидуального расширения.
+    EquipmentKind:
+      type: string
+      enum: [projector, whiteboard, video_conference]
+      description: Проектор, доска или оборудование для видеоконференций.
+
+    CreateEquipmentRequest:
+      type: object
+      required: [kind]
+      properties:
+        kind:
+          $ref: "#/components/schemas/EquipmentKind"
+      examples:
+        - kind: projector
+
+    Equipment:
+      type: object
+      required: [id, resource_id, kind, created_at]
+      properties:
+        id:
+          type: integer
+          format: int64
+        resource_id:
+          type: integer
+          format: int64
+        kind:
+          $ref: "#/components/schemas/EquipmentKind"
+        created_at:
+          type: string
+          format: date-time
+
+    EquipmentList:
+      type: object
+      required: [data, pagination]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Equipment"
+        pagination:
+          $ref: "#/components/schemas/Pagination"
 
   responses:
 
