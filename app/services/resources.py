@@ -29,7 +29,13 @@ class ResourceService:
 
             return ResourceResponse.model_validate(item)
 
-    async def list(self, limit, offset, is_active=None):
+    async def list(
+        self,
+        limit,
+        offset,
+        is_active=None,
+        equipment_kind=None,
+    ):
         limit = min(limit, 100)
 
         async with self.sessions() as session:
@@ -37,6 +43,7 @@ class ResourceService:
                 limit,
                 offset,
                 is_active,
+                equipment_kind,
             )
 
             return page(
