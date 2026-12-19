@@ -1,6 +1,6 @@
 from sqlalchemy import func, select
 
-from app.models import Resource
+from app.models import Resource, Equipment
 
 
 class ResourceRepository:
@@ -23,12 +23,27 @@ class ResourceRepository:
 
         return await self.session.scalar(query)
 
-    async def list(self, limit, offset, is_active=None):
+    async def list(
+        self,
+        limit,
+        offset,
+        is_active=None,
+        equipment_kind=None,
+    ):
         conditions = []
 
         if is_active is not None:
             conditions.append(
                 Resource.is_active == is_active
+            )
+
+        if equipment_kind is not None:
+            conditions.append(
+                Resource.id.in_(
+                    select(Equipment.resource_id).where(
+                        Equipment.kind == equipment_kind
+                    )
+                )
             )
 
         total = await self.session.scalar(
