@@ -94,3 +94,26 @@ class AvailabilityResponse(BaseModel):
     resource_id: int
     date: date
     slots: list[AvailabilitySlot]
+
+class EquipmentKind(str, Enum):
+    projector = "projector"
+    whiteboard = "whiteboard"
+    video_conference = "video_conference"
+
+
+class CreateEquipmentRequest(BaseModel):
+    kind: EquipmentKind
+
+
+class EquipmentResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    resource_id: int
+    kind: EquipmentKind
+    created_at: datetime
+
+
+class EquipmentList(BaseModel):
+    data: list[EquipmentResponse]
+    pagination: Pagination
