@@ -1,9 +1,19 @@
 from contextlib import asynccontextmanager
+from uuid import uuid4
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from starlette.exceptions import HTTPException
 
 from app.config import get_settings
 from app.db import make_database
+from app.errors import DomainError
+from app.http_errors import (
+    domain_handler,
+    validation_handler,
+    http_handler,
+    internal_handler,
+)
 from app.routers import auth
 from app.schemas import HealthResponse
 from app.services.auth import AuthService
@@ -26,6 +36,26 @@ app = FastAPI(
     title="Meeting Room Booking API",
     lifespan=lifespan,
 )
+
+
+app.add_exception_handler(DomainError, domain_handler)
+app.add_exception_handler(
+    RequestValidationError, validation_handler
+)
+app.add_exception_handler(HTTPException, http_handler)
+app.add_exception_handler(Exception, internal_handler)
+
+
+@app.middleware("http")
+async def request_identifier(request: Request, call_next):
+    request.state.request_id = f"req_{uuid4().hex}"
+
+    response = await call_next(request)
+
+    response.headers["X-Request-ID"] = request.state.request_id
+
+    return response
+
 
 app.include_router(auth.router, prefix="/api/v1")
 
