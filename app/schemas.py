@@ -1,6 +1,18 @@
-from datetime import datetime
+from datetime import date, datetime
+from enum import Enum
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import (
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+)
+
+
+class BookingStatus(str, Enum):
+    pending = "pending"
+    confirmed = "confirmed"
+    cancelled = "cancelled"
 
 
 class TokenRequest(BaseModel):
@@ -43,3 +55,42 @@ class Pagination(BaseModel):
 class ResourceList(BaseModel):
     data: list[ResourceResponse]
     pagination: Pagination
+
+
+class CreateBookingRequest(BaseModel):
+    resource_id: int = Field(ge=1, le=2**63 - 1)
+    starts_at: AwareDatetime
+    ends_at: AwareDatetime
+    comment: str | None = Field(
+        default=None, max_length=500
+    )
+
+
+class BookingResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    resource_id: int
+    user_id: int
+    starts_at: datetime
+    ends_at: datetime
+    status: BookingStatus
+    comment: str | None
+    created_at: datetime
+    calendar_data_stale: bool
+
+
+class BookingList(BaseModel):
+    data: list[BookingResponse]
+    pagination: Pagination
+
+
+class AvailabilitySlot(BaseModel):
+    starts_at: datetime
+    ends_at: datetime
+
+
+class AvailabilityResponse(BaseModel):
+    resource_id: int
+    date: date
+    slots: list[AvailabilitySlot]
