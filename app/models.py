@@ -9,6 +9,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     String,
+    UniqueConstraint,
     func,
     text,
 )
@@ -154,3 +155,38 @@ class IdempotencyRecord(Base):
         ForeignKey("bookings.id")
     )
     response: Mapped[dict] = mapped_column(JSONB)
+
+class Equipment(Base):
+    __tablename__ = "equipment"
+
+    id: Mapped[int] = mapped_column(
+        BigInteger, primary_key=True
+    )
+
+    resource_id: Mapped[int] = mapped_column(
+        ForeignKey("resources.id")
+    )
+
+    kind: Mapped[str] = mapped_column(String(24))
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+    )
+
+    __table_args__ = (
+        UniqueConstraint(
+            "resource_id",
+            "kind",
+            name="uq_equipment_resource_kind",
+        ),
+        CheckConstraint(
+            "kind IN ('projector','whiteboard','video_conference')",
+            name="ck_equipment_kind",
+        ),
+        Index(
+            "ix_equipment_kind_resource",
+            "kind",
+            "resource_id",
+        ),
+    )
