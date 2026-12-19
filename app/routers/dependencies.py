@@ -14,6 +14,10 @@ def auth_service(request: Request):
     return request.app.state.auth
 
 
+def resource_service(request: Request):
+    return request.app.state.resources
+
+
 async def current_user(
     credentials: Annotated[
         HTTPAuthorizationCredentials | None,
@@ -33,6 +37,5 @@ async def current_user(
 
 
 CurrentUser = Annotated[Principal, Depends(current_user)]
-
 Limit = Annotated[int, Query(ge=1)]
 Offset = Annotated[int, Query(ge=0, le=2**63 - 1)]

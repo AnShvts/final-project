@@ -14,9 +14,10 @@ from app.http_errors import (
     http_handler,
     internal_handler,
 )
-from app.routers import auth
+from app.routers import auth, resources
 from app.schemas import HealthResponse
 from app.services.auth import AuthService
+from app.services.resources import ResourceService
 
 
 @asynccontextmanager
@@ -25,6 +26,7 @@ async def lifespan(app: FastAPI):
     engine, sessions = make_database(settings.database_url)
 
     app.state.auth = AuthService(sessions, settings)
+    app.state.resources = ResourceService(sessions)
 
     try:
         yield
@@ -36,7 +38,6 @@ app = FastAPI(
     title="Meeting Room Booking API",
     lifespan=lifespan,
 )
-
 
 app.add_exception_handler(DomainError, domain_handler)
 app.add_exception_handler(
@@ -58,6 +59,7 @@ async def request_identifier(request: Request, call_next):
 
 
 app.include_router(auth.router, prefix="/api/v1")
+app.include_router(resources.router, prefix="/api/v1")
 
 
 @app.get(
