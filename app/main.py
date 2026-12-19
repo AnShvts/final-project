@@ -17,12 +17,13 @@ from app.http_errors import (
     internal_handler,
     validation_handler,
 )
-from app.routers import auth, bookings, resources
+from app.routers import auth, bookings, equipment, resources
 from app.schemas import HealthResponse
 from app.services.auth import AuthService
 from app.services.bookings import BookingService
 from app.services.calendar import CalendarService
 from app.services.resources import ResourceService
+from app.services.equipment import EquipmentService
 
 
 logger = logging.getLogger(__name__)
@@ -67,6 +68,7 @@ async def lifespan(app: FastAPI):
 
         app.state.auth = AuthService(sessions, settings)
         app.state.resources = ResourceService(sessions)
+        app.state.equipment = EquipmentService(sessions)
         app.state.bookings = BookingService(
             sessions, calendar
         )
@@ -118,6 +120,7 @@ for router in (
     auth.router,
     resources.router,
     bookings.router,
+    equipment.router,
 ):
     app.include_router(router, prefix="/api/v1")
 

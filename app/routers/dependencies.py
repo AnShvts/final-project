@@ -42,3 +42,6 @@ Offset = Annotated[int, Query(ge=0, le=2**63 - 1)]
 
 def booking_service(request: Request):
     return request.app.state.bookings
+
+def equipment_service(request: Request):
+    return request.app.state.equipment
