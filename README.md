@@ -166,23 +166,6 @@ Pytest запускает выданные приёмочные тесты че�
 
 Для воспроизводимости сначала убедитесь, что режим заглушки ok, и отмените ручные тестовые брони Alice и Bob. При необходимости повторного прогона на совершенно чистой учебной БД используйте `docker compose down -v`, затем повторите запуск (удаляет все данные).
 
-## Материалы курса
-
-Реализация опирается на следующие темы из лекций преподавателя:
-
-| Материал | Применение |
-| --- | --- |
-| М2 У2, слайды 20-25 (таймауты, retry, идемпотентность) | CalendarService и IdempotencyRecord |
-| М2 У3, слайды 14-29 (OpenAPI, contract-first, списки, 400/422, request/response) | исходный контракт, pagination, ErrorResponse, Pydantic |
-| М3 У4, слайды 21-28, 33-35 (event loop, async I/O) | asyncio, AsyncClient, AsyncSession, фоновая задача, to_thread для хеширования |
-| М4 У5, слайды 38-42 (DI, статусы) | тонкие обработчики, Depends, response_model |
-| М4 У6, слайды 10-29, 32-43 (слои, конфигурация, ошибки) | routers/services/repositories, pydantic-settings, exception handlers |
-| М5 У7, слайды 11-22, 30-35 (ORM, engine, session, транзакции, Alembic, N+1) | PostgreSQL, AsyncSession, миграции, индексы |
-| М6 У8, слайды 8-31 (пирамида тестов, фикстуры, заглушки, интеграционные тесты) | pytest, fixture, MockTransport, HTTP-тесты на PostgreSQL |
-| У9 Docker, слайды 13-29 (образы, переменные, volume, сеть, compose, healthcheck) | Dockerfile, compose.yaml, .dockerignore |
-| М6 У10, слайды 11-28 (качество, OWASP, валидация, ownership, секреты) | контроль ролей и владения, хеширование, .env, единые ошибки |
-
-Неоднозначности и обоснование технических выборов: [DECISIONS.md](DECISIONS.md).
 
 ## Сдача в Git
 
